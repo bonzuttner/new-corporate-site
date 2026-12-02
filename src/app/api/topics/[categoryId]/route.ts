@@ -1,29 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import axios from 'axios';
+import { getArticles } from '@/server/cms/content';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `0` lists every article, a category id only that category's. `?page=` starts at 1. */
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ categoryId: number }> }
+  { params }: { params: Promise<{ categoryId: string }> }
 ) {
+  const { categoryId } = await params;
+  const page = Number(request.nextUrl.searchParams.get('page') ?? '1');
+
+  if (categoryId !== '0' && !UUID.test(categoryId)) {
+    return NextResponse.json({ error: 'Invalid category' }, { status: 400 });
+  }
+  if (!Number.isInteger(page) || page < 1 || page > 10_000) {
+    return NextResponse.json({ error: 'Invalid page' }, { status: 400 });
+  }
+
   try {
-    const categoryId = (await params).categoryId
-    console.log(categoryId)
-
-    const filter = (categoryId == 0 || !categoryId) ? "?populate=category&sort[0]=id:desc" : `?filters[category][id][$eq]=${categoryId}&populate=category&sort[0]=id:desc`
-    const url = `${process.env.API_URL}/api/articles${filter}`
-
-    console.log("url", url)
-
-    const response = await axios.get(url, {
-      headers: {
-        Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}`,
-        "X-TENANT-ID": process.env.TENANT_ID,
-      },
-    });
-
-    return NextResponse.json(response.data, { status: 200 });
+    return NextResponse.json(await getArticles({ categoryId: categoryId === '0' ? undefined : categoryId, page }));
   } catch (error) {
     console.error('Error fetching articles:', error);
-    return NextResponse.json({ error: 'Failed to fetch articles' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch articles' }, { status: 502 });
   }
 }

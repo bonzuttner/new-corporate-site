@@ -111,62 +111,61 @@ const Index: React.FC = () => {
   const [total, setTotal] = useState<number>(1);
 
 
-  useEffect(() => {
-    const storedTopic = localStorage.getItem("selectedTopic") || t('all').toLowerCase();
-    const storedId = localStorage.getItem("selectedTopicId") || "0";
-    setSelectedTopic(storedTopic);
-    setSelectedTopicId(storedId);
-  }, [t]);
-
   const [articles, setArticles] = useState<Article[] | null>(null);
   const [categories, setCategories] = useState<Category[] | null>(null);
 
   useEffect(() => {
     const fetchCategory = async () => {
+      let list: Category[] = [];
       try {
-        const response = await axios.get(`https://corp.bonzuttner.online/api/categories`);
-        console.log("API Response:", response.data);
-        setCategories(response.data.data);
+        const response = await axios.get(`/api/category`);
+        list = response.data.data;
       } catch (error) {
-        console.error("Error fetching articles:", error);
+        console.error("Error fetching categories:", error);
       }
+      // The saved tab may name a category that no longer exists: fall back to "all".
+      const storedId = localStorage.getItem("selectedTopicId");
+      const stored = list.find((item) => item.id === storedId);
+      setSelectedTopic(stored ? stored.Name : t('all').toLowerCase());
+      setSelectedTopicId(stored ? stored.id : "0");
+      setCategories(list);
     };
 
     fetchCategory()
-  }, []);
+  }, [t]);
 
 
   useEffect(() => {
+    // An answer for a tab or page the visitor has already left is ignored.
+    let outdated = false;
     const fetchArticles = async () => {
+      setArticles(null);
       try {
-        let url = `https://corp.bonzuttner.online/api/articles?populate=category&sort[0]=id:desc`;
-
-        if (selectedTopicId !== null && selectedTopicId !== '0') {
-          url += `&filters[category][id][$eq]=${selectedTopicId}`;
-        }
-
-        const response = await axios.get(url);
-
-        console.log("API Response:", response.data);
+        const response = await axios.get(`/api/topics/${selectedTopicId}?page=${page}`);
+        if (outdated) return;
         setArticles(response.data.data);
-        setPage(response.data.meta.pagination.pageCount);
-        setTotal(
-            Math.ceil(
-                response.data.meta.pagination.total /
-                response.data.meta.pagination.pageSize
-            )
-        );
+        setTotal(Math.max(1, response.data.meta.pagination.pageCount));
       } catch (error) {
         console.error("Error fetching articles:", error);
+        if (outdated) return;
+        // Shows the "no topics found" message instead of an endless spinner.
+        setArticles([]);
+        setTotal(1);
       }
     };
     if (selectedTopicId) {
       fetchArticles();
     }
-  }, [selectedTopic, selectedTopicId]);
+    return () => {
+      outdated = true;
+    };
+  }, [selectedTopicId, page]);
 
   const handleChangeTap = (name: string, id: string) => {
-    setArticles(null)
+    if (id !== selectedTopicId) {
+      setArticles(null)
+      setPage(1)
+    }
     setSelectedTopicId(id)
     setSelectedTopic(name)
 
@@ -226,7 +225,8 @@ const Index: React.FC = () => {
             <Pagination
               disableCursorAnimation
               showControls
-              initialPage={page}
+              page={page}
+              onChange={setPage}
               radius="full"
               renderItem={renderItem}
               total={total}

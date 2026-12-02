@@ -1,8 +1,6 @@
 import { Metadata, ResolvingMetadata } from "next";
 import { ReactNode } from "react";
-import { getCachedArticleByRouteSlug } from "@/server/cache/sqlite";
-
-export const runtime = "nodejs";
+import { getArticleByRouteSlug } from "@/server/cms/content";
 
 // Type for generateMetadata params only
 type GenerateMetadataProps = {
@@ -29,12 +27,15 @@ type MetadataArticle = {
     } | null;
 };
 
+/** `seoInfo` is free-form JSON in the CMS. When the CMS fails, the page keeps the default metadata. */
 async function getMetadataArticle(routeSlug: string): Promise<MetadataArticle | null> {
-    const localArticle = getCachedArticleByRouteSlug(routeSlug);
-    if (localArticle) {
-        return { seo_info: (localArticle.seo_info as MetadataArticle["seo_info"]) || null };
+    try {
+        const article = await getArticleByRouteSlug(routeSlug);
+        return article ? { seo_info: article.seo_info as MetadataArticle["seo_info"] } : null;
+    } catch (error) {
+        console.error("Error fetching article metadata:", error);
+        return null;
     }
-    return null;
 }
 
 export async function generateMetadata(

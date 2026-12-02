@@ -1,38 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCachedArticleByRouteSlug, type CachedArticle } from "@/server/cache/sqlite";
-
-export const runtime = "nodejs";
-
-type ArticleViewModel = {
-    id: number;
-    Title: string;
-    Body: string;
-    slug: string;
-    publishedAt: string | null;
-    category?: { Name: string } | null;
-    seo_info?: Record<string, unknown> | null;
-};
-
-function normalizeCachedArticle(article: CachedArticle): ArticleViewModel {
-    return {
-        id: article.id,
-        Title: article.Title,
-        Body: article.Body,
-        slug: article.slug,
-        publishedAt: article.publishedAt,
-        category: article.category,
-        seo_info: article.seo_info,
-    };
-}
-
-async function getArticleLocalFirst(routeSlug: string): Promise<ArticleViewModel | null> {
-    const localArticle = getCachedArticleByRouteSlug(routeSlug);
-    if (localArticle) {
-        return normalizeCachedArticle(localArticle);
-    }
-    return null;
-}
+import { getArticleByRouteSlug } from "@/server/cms/content";
 
 export default async function ArticlePage({
     params,
@@ -40,7 +8,7 @@ export default async function ArticlePage({
     params: Promise<{ slug: string; locale: string }>;
 }) {
     const { slug, locale } = await params;
-    const article = await getArticleLocalFirst(slug);
+    const article = await getArticleByRouteSlug(slug);
 
     if (!article) {
         notFound();
@@ -64,10 +32,7 @@ export default async function ArticlePage({
                     <div
                         className="prose prose-blue max-w-none"
                         dangerouslySetInnerHTML={{
-                            __html: (article.Body || "").replace(
-                                /http:\/\/67\.217\.241\.29/g,
-                                "https://corp.bonzuttner.online"
-                            ),
+                            __html: article.Body,
                         }}
                     />
                 </div>

@@ -19,11 +19,11 @@ const Topics = () => {
     useEffect(() => {
         const fetchArticles = async () => {
             try {
-                const response = await axios.get(`https://corp.bonzuttner.online/api/articles`);
-                console.log("API Response:", response.data);
+                const response = await axios.get(`/api/topics/0`);
                 setArticles(response.data.data);
             } catch (error) {
                 console.error("Error fetching articles:", error);
+                setArticles([]);
             }
         };
         fetchArticles();

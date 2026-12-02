@@ -1,20 +1,13 @@
-import { NextResponse } from 'next/server';
-import axios from 'axios';
+import { connection, NextResponse } from 'next/server';
+import { getCategories } from '@/server/cms/content';
 
 export async function GET() {
+  // Answer per request, never at build time. The CMS answer itself is cached in the CMS client.
+  await connection();
   try {
-    //use this in case it didn't work: testing purposes only
-    //    const response = await axios.get('http://213.165.93.245'+'/api/articles?populate=category&sort[0]=id:desc', {
-    const response = await axios.get(`https://corp.bonzuttner.online/api/categories`, {
-      headers: {
-        Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}`,
-        "X-TENANT-ID": process.env.TENANT_ID,
-      },
-    });
-
-    return NextResponse.json(response.data, { status: 200 });
+    return NextResponse.json({ data: await getCategories() });
   } catch (error) {
-    console.error('Error fetching articles:', error);
-    return NextResponse.json({ error: 'Failed to fetch articles' }, { status: 500 });
+    console.error('Error fetching categories:', error);
+    return NextResponse.json({ error: 'Failed to fetch categories' }, { status: 502 });
   }
 }

@@ -25,28 +25,13 @@
     safeUrl,
     configured:mode=>!!window.BONZUTTNER_NEWS?.[mode==='article'?'detailEndpoint':'listEndpoint'],
     async list(locale,page=1){
-      let result;
-      try {
-        result = await request(window.BONZUTTNER_NEWS?.listEndpoint, {
-          'pagination[page]': page,
-          'pagination[pageSize]': 8
-        });
-      } catch {
-        try {
-          result = await request('/api/articles', {
-            'pagination[page]': page,
-            'pagination[pageSize]': 8
-          });
-        } catch {
-          throw new NewsError('network');
-        }
-      }
+      const result = await request(window.BONZUTTNER_NEWS?.listEndpoint, { page });
       if(result&&Array.isArray(result.data)){
         const items=result.data.map(item=>({
-          slug:item.slug||item.Title||String(item.id),
-          title:item.Title||item.title||'',
-          category:item.category?.Name||item.category||'BZ News',
-          publishedAt:item.publishedAt||item.published_at||new Date().toISOString(),
+          slug:item.slug,
+          title:item.Title,
+          category:item.category?.Name||'BZ News',
+          publishedAt:item.publishedAt,
           cover:null
         })).filter(i=>i.title);
         return {items,hasMore:false};

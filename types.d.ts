@@ -37,7 +37,7 @@ type InquiryDataType = {
 }
 
 type Article = {
-    id: number;
+    id: string;
     publishedAt: string;
     Title: string;
     category: {
