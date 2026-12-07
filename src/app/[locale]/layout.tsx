@@ -37,7 +37,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={locale} dir={(locale as string) === 'ar' ? 'rtl' : 'ltr'} data-lang={locale} data-theme="business" data-turnstile-site-key={process.env.TURNSTILE_SITE_KEY} suppressHydrationWarning>
+    <html lang={locale} dir={(locale as string) === 'ar' ? 'rtl' : 'ltr'} data-lang={locale} data-theme="business" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" href="/images/bonzuttner_fabicon.png" />
