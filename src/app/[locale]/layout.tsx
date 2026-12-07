@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 
 import { Providers } from "../providers";
 import "../globals.css";
+import "../cookie-preferences.css";
 
-import Header from "@/shared-sections/Header";
-import Footer from "@/shared-sections/Footer";
-import GTMInitializer from "@/types/GTMInitializer";
+import { CookiePreferences } from "@/components/CookiePreferences";
 // import TimezoneRedirect from "@/shared-components/TimezoneRedirect";
 
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
@@ -38,7 +37,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={locale} dir={(locale as string) === 'ar' ? 'rtl' : 'ltr'} data-lang={locale} data-theme="business" suppressHydrationWarning>
+    <html lang={locale} dir={(locale as string) === 'ar' ? 'rtl' : 'ltr'} data-lang={locale} data-theme="business" data-turnstile-site-key={process.env.TURNSTILE_SITE_KEY} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" href="/images/bonzuttner_fabicon.png" />
@@ -47,7 +46,7 @@ export default async function RootLayout({
       <body>
         <NextIntlClientProvider locale={locale}>
           <Providers>
-            <GTMInitializer />
+            <CookiePreferences locale={locale} />
             {children}
           </Providers>
         </NextIntlClientProvider>
