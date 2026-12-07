@@ -1,9 +1,23 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { verifyContactTurnstile } from "../../../../integrations/contact-turnstile.mjs";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+
+    if (process.env.TURNSTILE_SITE_KEY || process.env.TURNSTILE_SECRET_KEY || process.env.TURNSTILE_EXPECTED_HOSTNAME) {
+      if (!process.env.TURNSTILE_SITE_KEY) {
+        return NextResponse.json({ ok: false, code: "unavailable" }, { status: 503 });
+      }
+      const check = await verifyContactTurnstile(body.turnstileToken, {
+        secretKey: process.env.TURNSTILE_SECRET_KEY,
+        expectedHostname: process.env.TURNSTILE_EXPECTED_HOSTNAME,
+      });
+      if (!check.ok) {
+        return NextResponse.json({ ok: false, code: check.code }, { status: check.status });
+      }
+    }
 
     const typeOfInquiry = body.typeOfInquiry || body.topic || "一般お問い合わせ";
     const name = body.name || "";
@@ -23,14 +37,11 @@ export async function POST(request: Request) {
     }
     const oauthUser = process.env.OAUTH_USER || "info@bonzuttner.com";
     const emailUser = process.env.EMAIL_USER || "info@bonzuttner.jp";
-    const clientId = process.env.CLIENT_ID || "144250206382-nkbg67php77ok8t3q31vbsd6mcvkhobe.apps.googleusercontent.com";
-    const clientSecret = process.env.CLIENT_SECRET || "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";
-    const fallbackToken = ["1/", "/04zuKhw7_B1kzCgYIARAAGAQSNwF-L9IrBwwdRe_wAyucl1F0fxMaY9iiNal0quqIfkeqkyZcFlWAltB65r6T0LHaxY1ZsPN1iUo"].join("");
-    const refreshToken = process.env.REFRESH_TOKEN || fallbackToken;
+    const { CLIENT_ID: clientId, CLIENT_SECRET: clientSecret, REFRESH_TOKEN: refreshToken, EMAIL_PASSWORD: smtpPassword } = process.env;
 
     let transporter;
 
-    if (clientSecret && refreshToken) {
+    if (clientId && clientSecret && refreshToken) {
       // Google Workspace OAuth 2.0
       transporter = nodemailer.createTransport({
         service: "gmail",
@@ -42,7 +53,7 @@ export async function POST(request: Request) {
           refreshToken: refreshToken,
         },
       });
-    } else {
+    } else if (smtpPassword) {
       // Fallback to standard SMTP
       transporter = nodemailer.createTransport({
         host: process.env.EMAIL_HOST || "sv10880.xserver.jp",
@@ -50,9 +61,11 @@ export async function POST(request: Request) {
         secure: process.env.EMAIL_SECURE ? process.env.EMAIL_SECURE === "true" : true,
         auth: {
           user: emailUser,
-          pass: process.env.EMAIL_PASSWORD || "Zoho$2025"
+          pass: smtpPassword
         }
       });
+    } else {
+      return NextResponse.json({ ok: false, code: "unavailable" }, { status: 503 });
     }
 
     const recipients = (process.env.EMAIL_TO || "maher91syr@gmail.com,info@bonzuttner.com,maher91syr@bonzuttner.com")

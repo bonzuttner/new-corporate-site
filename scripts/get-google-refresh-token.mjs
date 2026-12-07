@@ -10,14 +10,14 @@ if (fs.existsSync(envPath)) {
   dotenv.config({ path: envPath });
 }
 
-const CLIENT_ID = process.env.CLIENT_ID || "144250206382-nkbg67php77ok8t3q31vbsd6mcvkhobe.apps.googleusercontent.com";
+const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
 const EMAIL_USER = process.env.EMAIL_USER || "info@bonzuttner.jp";
 const PORT = 8080;
 const REDIRECT_URI = `http://localhost:${PORT}/callback`;
 
-if (!CLIENT_SECRET) {
-  console.error("❌ CLIENT_SECRET is not set in .env. Please set CLIENT_SECRET before running this script.");
+if (!CLIENT_ID || !CLIENT_SECRET) {
+  console.error("❌ Set CLIENT_ID and CLIENT_SECRET in the environment before running this script.");
   process.exit(1);
 }
 

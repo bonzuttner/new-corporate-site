@@ -14,8 +14,9 @@ const caseUI = lang === 'ar'
   : lang === 'en'
   ? { read: 'Read the case', close: 'Close', previous: 'Previous', next: 'Next', label: 'Case studies' }
   : { read: '詳しく読む', close: '閉じる', previous: '前へ', next: '次へ', label: '伴走支援の実績' };
-const caseItem = (item, index) => `<article class="case-slide"><p class="case-index">CASE ${String(index + 1).padStart(2, '0')}</p><p class="case-client">${item.client}</p><h3>${item.title}</h3><p class="case-kind">${item.kind}</p><button type="button" class="case-open" data-case="${index}" aria-haspopup="dialog">${caseUI.read}<span class="case-plus" aria-hidden="true">＋</span></button></article>`;
-
+const labels = lang === 'ja' ? ['業務・制作の流れ','課題','取り組んだこと','変わったこと','学科公式サイトを見る'] : ['Work in practice','The challenge','What we did','What changed','Visit the department website'];
+const caseItem = (item, index) => `<article class="case-slide"><p class="case-index">CASE ${String(index + 1).padStart(2,'0')}</p><p class="case-client">${item.client}</p><h3>${item.title}</h3><p class="case-kind">${item.kind}</p><p class="case-summary">${item.body}</p><button type="button" class="case-open" data-case="${index}" aria-haspopup="dialog">${caseUI.read}<span class="case-plus" aria-hidden="true">＋</span></button></article>`;
+const caseDetail = item => item.stages ? `<figure class="medicom-flow"><figcaption>${labels[0]}</figcaption><ol>${item.stages.map(s=>`<li>${s}</li>`).join('')}</ol></figure><div class="medicom-notes">${item.notes.map((n,i)=>`<section><h3 class="medicom-label">${labels[i+1]}</h3><p>${n}</p></section>`).join('')}</div>${item.url ? `<p><a href="${item.url}">${labels[4]} ↗</a></p>` : ''}` : '';
 if (!document.querySelector('#app').dataset.nextPrerender) document.querySelector('#app').innerHTML = `
   <a class="skip" href="#main">${lang === 'ar' ? 'انتقل إلى المحتوى' : lang === 'en' ? 'Skip to content' : '本文へ'}</a>
   <header class="service-nav">
@@ -34,7 +35,7 @@ if (!document.querySelector('#app').dataset.nextPrerender) document.querySelecto
     <section class="graduation"><div><p class="service-eyebrow">${t.graduation.eyebrow}</p><h2>${t.graduation.title}</h2></div><div>${t.graduation.body.map((paragraph, index) => `<p class="graduation-p${index + 1}">${paragraph}</p>`).join('')}</div></section>
     <section id="contact" class="service-contact"><p>${t.cta.eyebrow}</p><h2>${t.cta.title}</h2><div><p>${t.cta.body}</p><a href="mailto:info@bonzuttner.com">${t.cta.action} <span aria-hidden="true">→</span></a></div></section>
   </main>
-  <dialog class="case-dialog" aria-labelledby="case-dialog-title" aria-describedby="case-dialog-body"><div class="case-dialog-bar"><span>CASE STUDY</span><button type="button" class="case-close" autofocus>${caseUI.close}<span aria-hidden="true">×</span></button></div><div class="case-dialog-content"><p class="case-client" id="case-dialog-client"></p><h2 id="case-dialog-title"></h2><p class="case-kind" id="case-dialog-kind"></p><p id="case-dialog-body"></p></div></dialog>
+  <dialog class="case-dialog" aria-labelledby="case-dialog-title" aria-describedby="case-dialog-body"><div class="case-dialog-bar"><span>${lang==='ja'?'実績':'CASE STUDY'}</span><button type="button" class="case-close" autofocus>${caseUI.close}<span aria-hidden="true">×</span></button></div><div class="case-dialog-content"><p class="case-client" id="case-dialog-client"></p><h2 id="case-dialog-title"></h2><p class="case-kind" id="case-dialog-kind"></p><p id="case-dialog-body"></p><div class="medicom-detail"></div></div></dialog>
 `;
 
 const caseTrack = document.querySelector('.case-track');
@@ -77,7 +78,9 @@ updateCasePosition();
 const caseDialog = document.querySelector('.case-dialog');
 let caseOpener;
 document.querySelectorAll('.case-open').forEach(button => button.addEventListener('click', () => {
-  const item = t.cases.items[Number(button.dataset.case)];
+  const index = Number(button.dataset.case);
+  const item = t.cases.items[index];
+  caseDialog.querySelector('.medicom-detail').innerHTML = caseDetail(item);
   document.querySelector('#case-dialog-client').textContent = item.client;
   document.querySelector('#case-dialog-title').innerHTML = item.title;
   document.querySelector('#case-dialog-kind').textContent = item.kind;
